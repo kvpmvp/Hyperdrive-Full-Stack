@@ -1,0 +1,242 @@
+{% extends 'layout.html' %}
+{% block content %}
+<div class="grid lg:grid-cols-3 gap-8">
+  <div class="lg:col-span-2">
+    <h1 class="text-3xl font-semibold mb-2">{{ p.name }}</h1>
+    <p class="text-slate-400 mb-6">by {{ p.creator }} • <span class="px-2 py-0.5 text-xs rounded-full {% if p.category=='Defi' %}bg-emerald-600{% elif p.category=='Gaming' %}bg-fuchsia-600{% elif p.category=='Social' %}bg-sky-600{% elif p.category=='Logistics' %}bg-amber-600{% elif p.category=='Infrastructure' %}bg-indigo-600{% else %}bg-slate-600{% endif %}">{{ p.category }}</span></p>
+    <div class="grid md:grid-cols-3 gap-4 mb-6">
+      <div class="bg-white/5 rounded-xl p-4">
+        <div class="text-slate-400 text-sm">Funding goal</div>
+        <div class="text-xl font-semibold">{{ '%.2f'|format(p.goal_algo) }} ALGO</div>
+      </div>
+      <div class="bg-white/5 rounded-xl p-4">
+        <div class="text-slate-400 text-sm">Token pool</div>
+        <div class="text-xl font-semibold">{{ p.token_pool }}</div>
+      </div>
+      <div class="bg-white/5 rounded-xl p-4">
+        <div class="text-slate-400 text-sm">Rate</div>
+        <div class="text-xl font-semibold">{{ p.rate_per_algo }} / ALGO</div>
+      </div>
+    </div>
+
+    <div class="bg-white/5 rounded-2xl p-4 mb-6">
+      <h2 class="font-semibold mb-3">Pitch</h2>
+      <div class="grid md:grid-cols-2 gap-6">
+        <div>
+          <h3 class="font-medium text-slate-300 mb-2">Problem</h3>
+          <p class="text-slate-300 whitespace-pre-wrap">{{ p.problem }}</p>
+          <h3 class="font-medium text-slate-300 mt-4 mb-2">Solution</h3>
+          <p class="text-slate-300 whitespace-pre-wrap">{{ p.solution }}</p>
+          <h3 class="font-medium text-slate-300 mt-4 mb-2">Business Model</h3>
+          <p class="text-slate-300 whitespace-pre-wrap">{{ p.business_model }}</p>
+        </div>
+        <div>
+          <h3 class="font-medium text-slate-300 mb-2">Product</h3>
+          <p class="text-slate-300 whitespace-pre-wrap">{{ p.description }}</p>
+          <h3 class="font-medium text-slate-300 mt-4 mb-2">Investment Ask</h3>
+          <p class="text-slate-300 whitespace-pre-wrap">{{ p.investment_ask }}</p>
+          <h3 class="font-medium text-slate-300 mt-4 mb-2">Incentive Pool</h3>
+          <p class="text-slate-300 whitespace-pre-wrap">{{ p.incentive_pool }}</p>
+          {% if p.project_link %}
+          <a class="inline-block mt-3 underline" href="{{ p.project_link }}" target="_blank" rel="noreferrer">Project link ↗</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white/5 rounded-2xl p-4">
+      <h2 class="font-semibold mb-3">On-chain status</h2>
+      <div id="onchainBox" class="text-sm text-slate-300">Loading…</div>
+    </div>
+  </div>
+
+  <aside class="space-y-6">
+    <div class="bg-white/5 rounded-2xl p-4">
+      <h3 class="font-semibold mb-3">Wallet</h3>
+      <div class="flex items-center gap-2">
+        <button onclick="connectUI()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10">Connect</button>
+        <span id="addrShort" class="text-xs text-slate-400"></span>
+      </div>
+    </div>
+
+    <div class="bg-white/5 rounded-2xl p-4">
+      <h3 class="font-semibold mb-3">Deploy contract</h3>
+      <div class="space-y-2 text-sm">
+        <div>App ID: <span id="appId">{{ p.app_id or 0 }}</span></div>
+        <div>ASA ID: <input id="asaId" class="w-full px-2 py-1 rounded bg-slate-900 border border-white/10" value="{{ p.asa_id or 0 }}" /></div>
+        <div>Deadline (round): <input id="deadlineRound" class="w-full px-2 py-1 rounded bg-slate-900 border border-white/10" value="{{ p.deadline_rounds or 0 }}" /></div>
+        <button onclick="createApp()" class="w-full px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 glow mt-2">1) Create App</button>
+        <button onclick="setupContract()" class="w-full px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 glow">2) Setup (deposit + seed ASA)</button>
+      </div>
+    </div>
+
+    <div class="bg-white/5 rounded-2xl p-4">
+      <h3 class="font-semibold mb-3">Contribute</h3>
+      <input id="contribAmt" type="number" step="0.000001" placeholder="Amount (ALGO)" class="w-full px-2 py-1 rounded bg-slate-900 border border-white/10" />
+      <button onclick="contribute()" class="w-full px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 glow mt-2">Contribute</button>
+      <button onclick="claim()" class="w-full px-3 py-1.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 glow mt-2">Claim ASA</button>
+    </div>
+
+    <div class="bg-white/5 rounded-2xl p-4">
+      <h3 class="font-semibold mb-3">Admin (creator)</h3>
+      <button onclick="withdraw()" class="w-full px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 glow">Withdraw (success)</button>
+      <button onclick="refund()" class="w-full px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 glow mt-2">Refund (failure)</button>
+      <button onclick="reclaim()" class="w-full px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 glow mt-2">Reclaim deposit</button>
+      <button onclick="sweepSuccess()" class="w-full px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 glow mt-2">Sweep ASA (success)</button>
+      <button onclick="sweepFailed()" class="w-full px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 glow mt-2">Sweep ASA (failed)</button>
+      <button onclick="closeVault()" class="w-full px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 glow mt-2">Close Vault</button>
+    </div>
+  </aside>
+</div>
+
+<script>
+const PID = {{ p.id }};
+const initialAppId = {{ p.app_id or 0 }};
+async function refreshOnchain() {
+  const box = document.getElementById('onchainBox');
+  if (!initialAppId) { box.textContent = "App not deployed yet."; return; }
+  const res = await fetch(`/api/projects/${PID}/onchain`);
+  const j = await res.json();
+  if (j.error) { box.textContent = j.error; return; }
+  const g = j.global;
+  function fmt(n){ return (n/1_000_000).toFixed(6); }
+  box.innerHTML = `
+    <div class="grid md:grid-cols-3 gap-4">
+      <div class="bg-white/5 rounded-xl p-3"><div class="text-slate-400 text-xs">Goal</div><div class="font-semibold">${fmt(g.goal||0)} ALGO</div></div>
+      <div class="bg-white/5 rounded-xl p-3"><div class="text-slate-400 text-xs">Raised</div><div class="font-semibold">${fmt(g.raised||0)} ALGO</div></div>
+      <div class="bg-white/5 rounded-xl p-3"><div class="text-slate-400 text-xs">Funded</div><div class="font-semibold">${g.funded||0}</div></div>
+    </div>`;
+}
+setTimeout(refreshOnchain, 500);
+
+async function createApp() {
+  const deadlineRound = parseInt(document.getElementById('deadlineRound').value || '0', 10);
+  const res = await fetch(`/api/projects/${PID}/tx/create_app`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({deadline_round: deadlineRound})});
+  const j = await res.json();
+  if (j.error) { alert(j.error); return; }
+  const stx = await signAndSendGroup(j.txns);
+  const txid = await submitSigned(stx);
+  const conf = await waitForConfirm(txid);
+  const appId = conf['application-index'];
+  if (!appId) { alert('No app id in confirmation'); return; }
+  document.getElementById('appId').textContent = appId;
+  await fetch(`/api/projects/${PID}/update_onchain`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({app_id: appId, deadline_rounds: deadlineRound})});
+  alert('App created: ' + appId);
+}
+
+async function setupContract() {
+  const appId = parseInt(document.getElementById('appId').textContent || '0', 10);
+  if (!appId) return alert('Create app first.');
+  const asaId = parseInt(document.getElementById('asaId').value || '0', 10);
+  const creator = getActiveAddress();
+  const res = await fetch(`/api/projects/${PID}/tx/setup`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({app_id: appId, creator_addr: creator, asa_id: asaId})});
+  const j = await res.json();
+  const stx = await signAndSendGroup(j.txns);
+  const txid = await submitSigned(stx);
+  await waitForConfirm(txid);
+  await fetch(`/api/projects/${PID}/update_onchain`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({asa_id: asaId})});
+  alert('Setup complete.');
+}
+
+async function contribute() {
+  const appId = parseInt(document.getElementById('appId').textContent || '0', 10);
+  const amt = parseFloat(document.getElementById('contribAmt').value||'0');
+  const addr = getActiveAddress();
+  const res = await fetch(`/api/projects/${PID}/tx/contribute`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({app_id: appId, addr, amount_micro: Math.round(amt*1_000_000)})});
+  const j = await res.json();
+  const stx = await signAndSendGroup(j.txns);
+  const txid = await submitSigned(stx);
+  await wait_for_confirm(txid);
+  alert('Contribution sent!');
+  refreshOnchain();
+}
+
+async function claim() {
+  const appId = parseInt(document.getElementById('appId').textContent || '0', 10);
+  const asaId = parseInt(document.getElementById('asaId').value || '0', 10);
+  const addr = getActiveAddress();
+  const res = await fetch(`/api/projects/${PID}/tx/claim`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({app_id: appId, addr, asa_id: asaId})});
+  const j = await res.json();
+  const stx = await signAndSendGroup(j.txns);
+  const txid = await submitSigned(stx);
+  await waitForConfirm(txid);
+  alert('Claimed tokens!');
+  refreshOnchain();
+}
+
+async function withdraw() {
+  const appId = parseInt(document.getElementById('appId').textContent || '0', 10);
+  const addr = getActiveAddress();
+  const res = await fetch(`/api/projects/${PID}/tx/withdraw`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({app_id: appId, addr})});
+  const j = await res.json();
+  const stx = await signAndSendGroup(j.txns);
+  const txid = await submitSigned(stx);
+  await waitForConfirm(txid);
+  alert('Withdraw executed');
+  refreshOnchain();
+}
+async function refund() {
+  const appId = parseInt(document.getElementById('appId').textContent || '0', 10);
+  const addr = getActiveAddress();
+  const res = await fetch(`/api/projects/${PID}/tx/refund`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({app_id: appId, addr})});
+  const j = await res.json();
+  const stx = await signAndSendGroup(j.txns);
+  const txid = await submitSigned(stx);
+  await waitForConfirm(txid);
+  alert('Refund executed');
+  refreshOnchain();
+}
+async function reclaim() {
+  const appId = parseInt(document.getElementById('appId').textContent || '0', 10);
+  const addr = getActiveAddress();
+  const res = await fetch(`/api/projects/${PID}/tx/reclaim`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({app_id: appId, addr})});
+  const j = await res.json();
+  const stx = await signAndSendGroup(j.txns);
+  const txid = await submitSigned(stx);
+  await waitForConfirm(txid);
+  alert('Reclaim executed');
+  refreshOnchain();
+}
+async function sweepSuccess() {
+  const appId = parseInt(document.getElementById('appId').textContent || '0', 10);
+  const addr = getActiveAddress();
+  const res = await fetch(`/api/projects/${PID}/tx/sweep_success`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({app_id: appId, addr})});
+  const j = await res.json();
+  const stx = await signAndSendGroup(j.txns);
+  const txid = await submitSigned(stx);
+  await waitForConfirm(txid);
+  alert('Sweep success executed');
+}
+async function sweepFailed() {
+  const appId = parseInt(document.getElementById('appId').textContent || '0', 10);
+  const addr = getActiveAddress();
+  const res = await fetch(`/api/projects/${PID}/tx/sweep_failed`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({app_id: appId, addr})});
+  const j = await res.json();
+  const stx = await signAndSendGroup(j.txns);
+  const txid = await submitSigned(stx);
+  await waitForConfirm(txid);
+  alert('Sweep failed executed');
+}
+async function closeVault() {
+  const appId = parseInt(document.getElementById('appId').textContent || '0', 10);
+  const addr = getActiveAddress();
+  const res = await fetch(`/api/projects/${PID}/tx/close_vault`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({app_id: appId, addr})});
+  const j = await res.json();
+  const stx = await signAndSendGroup(j.txns);
+  const txid = await submitSigned(stx);
+  await waitForConfirm(txid);
+  alert('Vault closed');
+}
+
+async function waitForConfirm(txid) {
+  let tries = 0;
+  while (tries++ < 40) {
+    const r = await fetch('/api/tx/' + txid);
+    const j = await r.json();
+    if (j['confirmed-round']) return j;
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  throw new Error('Timeout waiting for confirmation');
+}
+</script>
+{% endblock %}

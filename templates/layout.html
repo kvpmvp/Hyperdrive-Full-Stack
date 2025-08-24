@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hyperdrive</title>
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      /* Animated rocket logo */
+      .rocket {
+        width: 40px; height: 40px;
+        animation: float 3s ease-in-out infinite;
+      }
+      @keyframes float {
+        0% { transform: translateY(0px); }
+        50% { transform: translateY(-6px); }
+        100% { transform: translateY(0px); }
+      }
+      .glow {
+        box-shadow: 0 0 8px rgba(59,130,246,0.4);
+      }
+    </style>
+  </head>
+  <body class="bg-slate-950 text-slate-100">
+    <header class="border-b border-white/10 sticky top-0 backdrop-blur bg-slate-950/70 z-10">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-4">
+        <svg class="rocket" viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#06b6d4"/>
+              <stop offset="100%" stop-color="#3b82f6"/>
+            </linearGradient>
+          </defs>
+          <path d="M12 40c4-10 14-24 28-30 6 14 0 24-8 32s-12 8-20 10c4-6 4-8 0-12z" fill="url(#g1)"/>
+          <circle cx="36" cy="20" r="5" fill="#0ea5e9"/>
+          <path d="M16 44c4 2 10 2 14-2" stroke="#1d4ed8" stroke-width="2"/>
+          <path d="M10 52c4-2 6-4 6-8" stroke="#38bdf8" stroke-width="2"/>
+        </svg>
+        <a href="/" class="text-xl font-bold tracking-wide">Hyperdrive</a>
+        <nav class="ml-auto flex items-center gap-2">
+          <a href="/create" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 glow transition">Create Project</a>
+          <button id="connectBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10">Connect Wallet</button>
+          <span id="walletLabel" class="text-xs text-slate-400 ml-1"></span>
+        </nav>
+      </div>
+    </header>
+    <main class="max-w-6xl mx-auto px-4 py-8">
+      {% block content %}{% endblock %}
+      <section class="mt-16 grid md:grid-cols-2 gap-10">
+        <div>
+          <h2 class="text-2xl font-semibold mb-3">How it works</h2>
+          <ol class="list-decimal list-inside text-slate-300 space-y-2">
+            <li>Developers post a pitch with their ASA incentive pool and funding goal.</li>
+            <li>Smart contract escrow holds ASA and ALGO contributions securely.</li>
+            <li>When the goal is reached: creator receives ALGO (minus 2% admin fee), investors claim ASA.</li>
+            <li>If not funded by the deadline: contributors refund, half the deposit to admin, half to creator.</li>
+            <li>Everything is enforced by the on-chain stateful contract. No admin approval required.</li>
+          </ol>
+        </div>
+        <div>
+          <h2 class="text-2xl font-semibold mb-3">FAQ</h2>
+          <div class="space-y-3 text-slate-300">
+            <details class="bg-white/5 rounded-xl p-4">
+              <summary class="cursor-pointer font-medium">What wallets are supported?</summary>
+              <p class="mt-2">Pera Wallet and Defly via WalletConnect. More coming soon.</p>
+            </details>
+            <details class="bg-white/5 rounded-xl p-4">
+              <summary class="cursor-pointer font-medium">Which network?</summary>
+              <p class="mt-2">Defaults to TestNet. Configure via <code>.env</code>.</p>
+            </details>
+            <details class="bg-white/5 rounded-xl p-4">
+              <summary class="cursor-pointer font-medium">Fees?</summary>
+              <p class="mt-2">On success, a 2% platform fee is paid out of the vault; the initial 2% deposit from the creator is applied toward this fee.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Wallet connectors -->
+    <script src="https://unpkg.com/@perawallet/connect/dist/pera-wallet-connect.umd.min.js"></script>
+    <script src="https://unpkg.com/@blockshake/defly-connect/dist/defly-connect.umd.min.js"></script>
+    <script src="/static/js/wallet.js"></script>
+    <script src="/static/js/main.js"></script>
+  </body>
+</html>
